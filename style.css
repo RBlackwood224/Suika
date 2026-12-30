@@ -1,0 +1,4 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#59b7c4;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;
+  image-rendering:pixelated;touch-action:none;-webkit-tap-highlight-color:transparent}
