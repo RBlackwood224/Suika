@@ -45,6 +45,7 @@ const Sound = (() => {
     merge(l, combo) { const f = 262 * Math.pow(2, (SC[l] + Math.min(combo - 1, 6)) / 12); tone('triangle', f, f * 1.5, .16, .5); tone('square', f * 2, f * 2, .09, .1, .07); hiss(3800 - l * 260, .16 + l * .035, .35); },
     crumble() { hiss(1500, .3, .4); }, click() { tone('square', 520, 780, .07, .16); }, tick() { tone('square', 880, 880, .06, .15); }, stone() { tone('triangle', 150, 60, .25, .7); hiss(500, .15, .4); },
     win() { [0, 4, 7, 12, 7, 12].forEach((n, i) => tone('triangle', 392 * 2 ** (n / 12), 392 * 2 ** (n / 12), .22, .4, i * .12)); },
+    party() { [0, 4, 7, 12, 7, 12, 16, 19, 24].forEach((n, i) => { const f = 392 * 2 ** (n / 12); tone('triangle', f, f, .24, .45, .3 + i * .13); tone('square', f / 2, f / 2, .12, .08, .3 + i * .13); }); setTimeout(() => baa(1.2), 1700); setTimeout(() => baa(.8), 2400); },
     over() { [7, 4, 0, -5].forEach((n, i) => tone('triangle', 294 * 2 ** (n / 12), 294 * 2 ** (n / 12), .25, .4, i * .17)); },
     get soundOn() { return soundOn; }, get musicOn() { return musicOn; },
     toggleSound() { soundOn = !soundOn; store.set('sound', soundOn); }, toggleMusic() { musicOn = !musicOn; store.set('music', musicOn); track(); },

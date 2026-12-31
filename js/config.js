@@ -15,6 +15,6 @@ const DROP_WEIGHTS = [5, 5, 4, 3, 2]; // chance of each of the 5 smallest fruits
 const DROP_WEIGHTS_KID = [4, 5, 5, 4, 3];
 
 const JAR_W = 200, JAR_H = 236;
-const RADII = [8, 11, 15, 18, 22, 27, 33, 40, 48, 57, 67]; // blueberry ... sheep
+const RADII = [7, 10, 13, 16, 19, 23, 29, 35, 42, 50, 58]; // blueberry ... sheep
 const STONE_R = 11;
 const MAX_CRUMBS = 3500;              // lower this for very old tablets

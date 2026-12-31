@@ -21,7 +21,7 @@
   // ---------- one player and one jar ----------
   class Player {
     constructor(i, dev, kid, seed) {
-      this.i = i; this.dev = dev; this.kid = kid; this.seed = seed; this.wins = 0; this.score = 0; this.shown = 0; this.combo = 0; this.comboT = 0; this.cool = .3; this.tx = this.x = JAR_W / 2; this.dir = 1; this.walk = 0; this.fx = []; this.dead = false; this.stones = 0; this.top = 0; this.baaT = 0; this.vx = 0;
+      this.i = i; this.dev = dev; this.kid = kid; this.seed = seed; this.wins = 0; this.score = 0; this.shown = 0; this.combo = 0; this.comboT = 0; this.cool = .3; this.tx = this.x = JAR_W / 2; this.dir = 1; this.walk = 0; this.fx = []; this.dead = false; this.stones = 0; this.top = 0; this.baaT = 0; this.vx = 0; this.party = 0; this.made = false;
       this.world = new World(JAR_W, JAR_H); this.world.crumbScale = solo ? 1 : .7; this.world.onMerge = (l, x, y, n) => this.merged(l, x, y, n);
       this.cur = this.draw(); this.nxt = this.draw(); this.place(i);
     }
@@ -34,7 +34,7 @@
     }
     aim(vx) { this.tx = Math.max(0, Math.min(JAR_W, vx - this.jx)); }
     drop() {
-      if (this.cool > 0 || this.dead || paused || screen !== 'play') return;
+      if (this.cool > 0 || (solo && this.party > 2) || this.dead || paused || screen !== 'play') return;
       const r = RADII[this.cur], o = this.world.add(this.cur, Math.max(r, Math.min(JAR_W - r, this.x)), -38 + r); o.vy = 60; o.a = o.sa = 0; o.w = (Math.random() - .5) * .6;
       this.cur = this.nxt; this.nxt = this.draw(); this.cool = DROP_DELAY; Sound.drop();
     }
@@ -46,6 +46,7 @@
       if (this.combo > 2) { this.fx = this.fx.filter(f => !f.combo); this.say(T('combo') + ' ' + this.combo + '!', JAR_W / 2, 40, '#ffe871', 2); this.fx[this.fx.length - 1].combo = true; }
       Sound.merge(l, this.combo); Input.rumble(this.last || this.dev, Math.min(1, .15 + l * .09), 90 + l * 25);
       if (l >= 9) { Sound.baa(l === 10 ? .75 : 1); this.baaT = 1; this.say(T('saved'), JAR_W / 2, 70, '#fff', 3); }
+      if (l === 9 && !this.made) { this.made = true; this.party = 5; Sound.party(); Input.rumble(this.last || this.dev, 1, 700); }
       if (!solo && this.combo === STONE_COMBO) { const o = players[1 - this.i]; if (!o.kid && !o.dead) o.stones++; }
     }
     update(dt, dv) {
@@ -59,13 +60,18 @@
         if (dv && dv.drop) this.drop();
         this.cool = Math.max(0, this.cool - dt); this.comboT -= dt;
         if (this.stones && this.comboT <= 0) { this.stones--; w.add(Fruits.STONE, 20 + Math.random() * (JAR_W - 40), -30); this.say(T('stone'), JAR_W / 2, 30, '#d0d0da', 2); Sound.stone(); }
-        w.step(dt);
+        w.step(dt); if (this.party > 0) this.confetti(dt);
         this.top = JAR_H; let bust = false;
-        for (const o of w.b) { if (!o.hit || o.age < .6) continue; const y = o.y - o.r; if (y < this.top) this.top = y; if (y < -2) { o.out += dt; if (o.out > OVERFLOW_SECONDS) bust = true; } else o.out = 0; }
+        for (const o of w.b) { if (!o.hit || o.age < .6) continue; const y = o.y - o.r; if (y < this.top) this.top = y; if (y < -2) { if (this.party <= 0) o.out += dt; if (o.out > OVERFLOW_SECONDS) bust = true; } else o.out = 0; }
         if (bust) this.kid ? this.rescue() : this.lose();
       }
       this.baaT = Math.max(0, this.baaT - dt); this.shown += (this.score - this.shown) * Math.min(1, dt * 9); if (this.score - this.shown < .6) this.shown = this.score;
       for (const f of this.fx) f.a += dt; this.fx = this.fx.filter(f => f.a < 1.1);
+    }
+    confetti(dt) { // first giant sheep of the game
+      this.party = Math.max(0, this.party - dt); this.baaT = Math.max(this.baaT, .1); if (this.party < 1.5) return;
+      const p = this.world.p, c = ['#ec3f69', '#ffbf66', '#ffe871', '#86c93b', '#5d7fe0', '#b77ddd', '#ffffff'];
+      for (let i = 0; i < 5 && p.length < MAX_CRUMBS; i++) p.push({ x: Math.random() * JAR_W, y: -80 - Math.random() * 20, vx: (Math.random() - .5) * 90, vy: Math.random() * 40, c: c[Math.random() * c.length | 0], t: 0, life: 1.6 + Math.random() * 1.6, s: 2 + (Math.random() < .4), into: null });
     }
     rescue() { // Little mode: the sheep makes room
       const w = this.world, go = w.b.filter(o => o.l <= 2 || o.y - o.r < 24); w.b = w.b.filter(o => !go.includes(o)); for (const o of go) w.shatter(o, o.x, o.y, null);
@@ -91,6 +97,7 @@
       // the chain, smallest to biggest
       const cy = jy + JAR_H + 17; for (let i = 0; i < 11; i++) { const s = Fruits.sprite(i, 7); ctx.drawImage(s, jx + 5 + i * 19 - s.half, cy - s.half); }
       for (const f of this.fx) Font.draw(ctx, f.t, jx + Math.max(20, Math.min(JAR_W - 20, f.x)), jy + f.y - f.a * 22, { scale: f.s, color: f.c, align: .5, max: JAR_W });
+      if (this.party > 0) { const y = jy + 44 + Math.round(Math.sin(time * 6) * 3); Scene.box(ctx, jx + 4, y - 14, JAR_W - 8, 44, '#ec3f69', '#ffffff77'); Font.draw(ctx, T('done'), jx + JAR_W / 2, y + 2, { scale: 3, align: .5, color: time % .4 < .2 ? '#ffe871' : '#fff', max: JAR_W - 20 }); }
       this.hud();
     }
     bubble(x, y) { Scene.box(ctx, x - 26, y - 26, 52, 52, '#fff2da', '#fff'); const r = RADII[this.nxt], s = Fruits.sprite(this.nxt, r); ctx.drawImage(s, x - s.half, y - s.half); Fruits.face(ctx, this.nxt, r, x, y, 0, x, y + 50, time % 3.1 < .12, 0); }
